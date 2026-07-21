@@ -86,30 +86,41 @@ function render() {
     pill.textContent = 'Synced';
   }
 
-  // today card
-  const start = new Date(); start.setHours(0, 0, 0, 0);
-  const today = allPunches().filter(p => p.ms >= start.getTime());
-  const list = $('todayList');
+  // shifts: pair each IN with the next OUT, across midnight for overnight shifts
+  const MAX_SHIFT_MS = 16 * 3600000; // longer = forgotten punch, flagged not counted
+  const shifts = [];
+  let openIn = null;
+  allPunches().forEach(p => {
+    if (p.type === 'IN') openIn = p.ms;
+    else if (p.type === 'OUT' && openIn != null) { shifts.push({ in: openIn, out: p.ms }); openIn = null; }
+  });
+  if (openIn != null) shifts.push({ in: openIn, out: null }); // current open shift
+
+  const list = $('shiftList');
   list.innerHTML = '';
-  const pendingKeys = new Set(pending.map(p => p.ms + '|' + p.type));
-  today.forEach(p => {
+  const fmtDay = ms => new Date(ms).toLocaleDateString([], { weekday: 'short', month: 'numeric', day: 'numeric' });
+  shifts.slice(-8).reverse().forEach(s => {
     const li = document.createElement('li');
-    const cls = p.type === 'IN' ? 'in' : 'out';
-    const queued = pendingKeys.has(p.ms + '|' + p.type) ? ' <span class="queued">queued</span>' : '';
-    li.innerHTML = '<span class="' + cls + '">' + p.type + '</span><span>' + fmtTime(p.ms) + queued + '</span>';
+    const end = s.out ?? Date.now();
+    const overnight = s.out && new Date(s.in).toDateString() !== new Date(s.out).toDateString();
+    const flagged = end - s.in > MAX_SHIFT_MS;
+    if (!s.out) li.className = 'open';
+    else if (flagged) li.className = 'flag';
+    const when = fmtDay(s.in) + ' ' + fmtTime(s.in) + ' → ' + (s.out ? (overnight ? fmtDay(s.out) + ' ' : '') + fmtTime(s.out) : 'now');
+    const hrs = flagged ? 'check' : ((end - s.in) / 3600000).toFixed(2) + ' h';
+    li.innerHTML = '<span class="when">' + when + '</span><span class="hrs">' + hrs + '</span>';
     list.appendChild(li);
   });
 
-  // today's hours: sum IN→OUT pairs; open IN counts to now
-  let msWorked = 0, openIn = null;
-  today.forEach(p => {
-    if (p.type === 'IN') openIn = p.ms;
-    else if (p.type === 'OUT' && openIn != null) { msWorked += p.ms - openIn; openIn = null; }
+  // paid hours in the last 7 days (flagged shifts excluded, open shift counts to now)
+  const weekAgo = Date.now() - 7 * 24 * 3600000;
+  let weekMs = 0;
+  shifts.forEach(s => {
+    const end = s.out ?? Date.now();
+    if (end < weekAgo || end - s.in > MAX_SHIFT_MS) return;
+    weekMs += end - Math.max(s.in, weekAgo);
   });
-  // clocked in from before midnight
-  if (openIn == null && clockedIn && last && last.ms < start.getTime()) openIn = start.getTime();
-  if (openIn != null) msWorked += Date.now() - openIn;
-  $('todayHours').textContent = (msWorked / 3600000).toFixed(1) + ' hrs';
+  $('weekHours').textContent = (weekMs / 3600000).toFixed(1) + ' hrs last 7 days';
 }
 
 // ---- punching ----

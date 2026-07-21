@@ -67,13 +67,14 @@
     width: 100%; max-width: 420px; box-shadow: 0 2px 8px rgba(0,0,0,.06);
   }
   .card h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
-  #todayHours { font-size: 1.5rem; font-weight: 700; margin-bottom: 6px; }
-  #todayList { list-style: none; font-size: .9rem; }
-  #todayList li { display: flex; justify-content: space-between; padding: 4px 0; border-top: 1px solid #eee; }
-  #todayList li:first-child { border-top: none; }
-  #todayList .in { color: var(--green-light); font-weight: 600; }
-  #todayList .out { color: var(--red); font-weight: 600; }
-  #todayList .queued { font-size: .75rem; color: #a08514; }
+  #weekHours { font-size: 1.5rem; font-weight: 700; margin-bottom: 6px; }
+  #shiftList { list-style: none; font-size: .88rem; }
+  #shiftList li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px solid #eee; }
+  #shiftList li:first-child { border-top: none; }
+  #shiftList .hrs { font-weight: 600; white-space: nowrap; }
+  #shiftList .open .hrs { color: var(--green-light); }
+  #shiftList .flag .hrs { color: #a06014; }
+  #shiftList .when { color: var(--muted); }
 
   /* Settings panel */
   #settings {
@@ -115,9 +116,9 @@
   <button id="punchBtn" disabled>…</button>
 
   <div class="card">
-    <h2>Today</h2>
-    <div id="todayHours">0.0 hrs</div>
-    <ul id="todayList"></ul>
+    <h2>Recent shifts</h2>
+    <div id="weekHours">0.0 hrs last 7 days</div>
+    <ul id="shiftList"></ul>
   </div>
 </main>
 
