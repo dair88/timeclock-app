@@ -13,6 +13,17 @@ const load = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) ?? fb
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
 let settings = load(LS.settings, { apiUrl: '', token: '' });
+
+// One-time config via link: index.html#api=<exec url>&token=<token>
+// Saved to localStorage, then stripped from the address bar.
+if (location.hash.length > 1) {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('api') && h.get('token')) {
+    settings = { apiUrl: h.get('api'), token: h.get('token') };
+    save(LS.settings, settings);
+  }
+  history.replaceState(null, '', location.pathname + location.search);
+}
 let pending = load(LS.pending, []);
 let server = load(LS.server, { clockedIn: false, last: null, recent: [] });
 let syncing = false;

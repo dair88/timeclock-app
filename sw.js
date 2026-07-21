@@ -1,4 +1,4 @@
-const CACHE = 'bys-tc-v2';
+const CACHE = 'bys-tc-v3';
 const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
