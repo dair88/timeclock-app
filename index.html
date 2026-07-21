@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3d2b">
+<title>BYS Time Clock</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --green: #1f3d2b;
+    --green-light: #2e5c40;
+    --red: #8c2f2f;
+    --red-light: #b04040;
+    --bg: #f4f1ea;
+    --card: #ffffff;
+    --text: #22271f;
+    --muted: #6b7264;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  header {
+    background: var(--green); color: #fff;
+    padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { font-size: 1.05rem; font-weight: 600; letter-spacing: .02em; }
+  header .sub { font-size: .7rem; opacity: .75; }
+  #settingsBtn {
+    background: none; border: none; color: #fff; font-size: 1.4rem; padding: 4px 8px; cursor: pointer;
+  }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 20px 16px 32px; gap: 18px; }
+
+  #netStatus {
+    font-size: .78rem; padding: 4px 12px; border-radius: 999px; background: #dfe8df; color: var(--muted);
+  }
+  #netStatus.offline { background: #f3dcc8; color: #7a4a12; }
+  #netStatus.pending { background: #fdeeb8; color: #6d5405; }
+
+  #stateLabel { font-size: 1.1rem; font-weight: 600; }
+  #sinceLabel { font-size: .85rem; color: var(--muted); min-height: 1.2em; }
+
+  #punchBtn {
+    width: min(64vw, 240px); height: min(64vw, 240px); border-radius: 50%;
+    border: none; cursor: pointer; color: #fff;
+    font-size: 1.6rem; font-weight: 700; letter-spacing: .03em;
+    background: radial-gradient(circle at 30% 30%, var(--green-light), var(--green));
+    box-shadow: 0 8px 24px rgba(31,61,43,.35), inset 0 -4px 10px rgba(0,0,0,.25);
+    transition: transform .08s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #punchBtn:active { transform: scale(.96); }
+  #punchBtn.out {
+    background: radial-gradient(circle at 30% 30%, var(--red-light), var(--red));
+    box-shadow: 0 8px 24px rgba(140,47,47,.35), inset 0 -4px 10px rgba(0,0,0,.25);
+  }
+  #punchBtn:disabled { opacity: .5; cursor: default; }
+
+  .card {
+    background: var(--card); border-radius: 14px; padding: 14px 16px;
+    width: 100%; max-width: 420px; box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  }
+  .card h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
+  #todayHours { font-size: 1.5rem; font-weight: 700; margin-bottom: 6px; }
+  #todayList { list-style: none; font-size: .9rem; }
+  #todayList li { display: flex; justify-content: space-between; padding: 4px 0; border-top: 1px solid #eee; }
+  #todayList li:first-child { border-top: none; }
+  #todayList .in { color: var(--green-light); font-weight: 600; }
+  #todayList .out { color: var(--red); font-weight: 600; }
+  #todayList .queued { font-size: .75rem; color: #a08514; }
+
+  /* Settings panel */
+  #settings {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none;
+    align-items: flex-end; justify-content: center; z-index: 10;
+  }
+  #settings.open { display: flex; }
+  #settings .panel {
+    background: var(--card); width: 100%; max-width: 480px;
+    border-radius: 18px 18px 0 0; padding: 20px 18px 34px;
+  }
+  #settings h2 { font-size: 1rem; margin-bottom: 14px; }
+  #settings label { display: block; font-size: .8rem; color: var(--muted); margin: 10px 0 4px; }
+  #settings input {
+    width: 100%; padding: 10px; font-size: .9rem; border: 1px solid #ccc; border-radius: 8px;
+  }
+  #settings .row { display: flex; gap: 10px; margin-top: 18px; }
+  #settings button {
+    flex: 1; padding: 12px; border-radius: 10px; border: none; font-size: .95rem; font-weight: 600; cursor: pointer;
+  }
+  #saveBtn { background: var(--green); color: #fff; }
+  #testBtn { background: #e4e1d8; color: var(--text); }
+  #testResult { font-size: .8rem; margin-top: 10px; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Backyard Structures</h1>
+    <div class="sub">Employee Time Clock</div>
+  </div>
+  <button id="settingsBtn" aria-label="Settings">&#9881;</button>
+</header>
+
+<main>
+  <div id="netStatus">Checking…</div>
+  <div id="stateLabel">—</div>
+  <div id="sinceLabel"></div>
+  <button id="punchBtn" disabled>…</button>
+
+  <div class="card">
+    <h2>Today</h2>
+    <div id="todayHours">0.0 hrs</div>
+    <ul id="todayList"></ul>
+  </div>
+</main>
+
+<div id="settings">
+  <div class="panel">
+    <h2>Settings</h2>
+    <label for="apiUrl">API URL</label>
+    <input id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <label for="apiToken">API token</label>
+    <input id="apiToken" placeholder="paste token from setup()" autocomplete="off">
+    <div class="row">
+      <button id="testBtn">Test</button>
+      <button id="saveBtn">Save</button>
+    </div>
+    <div id="testResult"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
